@@ -231,7 +231,8 @@ async function runUpload(env, owner, pipeline, spec, input, runId) {
   return stats;
 }
 
-/** Federal Register feed -> Document nodes linked to the owner's HTS codes and countries. */
+/** Federal Register feed -> Document nodes, linked to the countries and tariff programs they name
+ *  (from the live Section 232/301 layers) and to the owner's own HTS codes and countries. */
 async function runFederalRegister(env, owner, runId) {
   const qs = new URLSearchParams({ per_page: '50', order: 'newest' });
   qs.set('conditions[publication_date][gte]', new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10));
@@ -239,22 +240,47 @@ async function runFederalRegister(env, owner, runId) {
   qs.set('conditions[term]', 'tariff | duty | "Section 232" | "Section 301" | "Harmonized Tariff Schedule"');
   for (const f of ['document_number', 'title', 'abstract', 'type', 'publication_date', 'effective_on', 'html_url']) qs.append('fields[]', f);
   const docs = (await cachedJson(`https://www.federalregister.gov/api/v1/documents.json?${qs}`, 1800)).results || [];
+  const layers = await getLayers().catch(() => ({ countries: [], programs: [] }));
   const { results: have } = await env.DB.prepare("SELECT id, type, label FROM nodes WHERE owner = ? AND type IN ('HTSCode', 'Country')").bind(owner).all();
   const nodes = new Map(); const edges = new Map();
-  let links = 0;
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const names = (c) => [c.country.replace(/^the /i, ''), ...(c.country === 'European Union' ? ['EU', 'European'] : []), ...(c.country === 'China' ? ["People's Republic of China"] : [])];
+  const link = (src, dst, props = {}) => edges.set(`${src}|${dst}|CITES`, { src, dst, type: 'CITES', props });
+  let links = 0; let countryLinks = 0; let programLinks = 0;
   for (const d of docs) {
     const id = `doc:${d.document_number}`;
     nodes.set(id, { id, type: 'Document', label: d.title.slice(0, 140), props: { type: d.type, published: d.publication_date, effective: d.effective_on, url: d.html_url } });
     const text = `${d.title} ${d.abstract || ''}`;
+    for (const c of layers.countries) {
+      if (!names(c).some((n) => new RegExp(`\\b${esc(n)}\\b`, 'i').test(text))) continue;
+      const cId = `country:${c.country}`;
+      if (!nodes.has(cId)) nodes.set(cId, { id: cId, type: 'Country', label: c.country, props: { duty: c.kind === 'cap' ? `up to ${c.percent}%` : `+${c.percent}%`, heading: c.heading } });
+      const tId = `program:${c.heading}`;
+      if (!nodes.has(tId)) nodes.set(tId, { id: tId, type: 'TariffProgram', label: `Section 301 ${c.country}`, props: { heading: c.heading, percent: c.percent, kind: c.kind } });
+      edges.set(`${cId}|${tId}|SUBJECT_TO`, { src: cId, dst: tId, type: 'SUBJECT_TO', props: {} });
+      link(id, cId); countryLinks++;
+    }
+    const is232 = /section\s*232/i.test(text);
+    for (const p of layers.programs) {
+      const words = p.label.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 4);
+      if (!is232 || !words.some((w) => text.toLowerCase().includes(w))) continue;
+      const pId = `program:${p.heading}`;
+      if (!nodes.has(pId)) nodes.set(pId, { id: pId, type: 'TariffProgram', label: `Section 232: ${p.label}`, props: { heading: p.heading, percent: p.percent } });
+      link(id, pId); programLinks++;
+    }
     for (const h of have) {
-      const hit = h.type === 'HTSCode' ? text.includes(h.label.slice(0, 7)) : new RegExp(`\\b${h.label.replace(/^the /i, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text);
-      if (hit) { edges.set(`${id}|${h.id}|CITES`, { src: id, dst: h.id, type: 'CITES', props: {} }); links++; }
+      const hit = h.type === 'HTSCode' ? text.includes(h.label.slice(0, 7)) : new RegExp(`\\b${esc(h.label.replace(/^the /i, ''))}\\b`, 'i').test(text);
+      if (hit) link(id, h.id);
     }
   }
+  links = [...edges.values()].filter((e) => e.type === 'CITES').length;
+  await env.DB.prepare("DELETE FROM edges WHERE owner = ? AND type = 'CITES' AND src LIKE 'doc:%'").bind(owner).run();
   await writeGraph(env, owner, runId, nodes, edges);
+  const byType = {}; for (const n of nodes.values()) byType[n.type] = (byType[n.type] || 0) + 1;
+  const eByType = {}; for (const e of edges.values()) eByType[e.type] = (eByType[e.type] || 0) + 1;
   return { documents: docs.length, links, nodes: nodes.size, edges: edges.size,
-    stages: { source: { rows: docs.length, feed: 'federal-register' }, match: { links, candidates: have.length }, graph: { nodesByType: { Document: nodes.size }, edgesByType: { CITES: edges.size } } },
-    checks: [{ name: 'Feed reachable', status: 'pass', detail: `${docs.length} notices from the last 45 days.` }, { name: 'Linked to your graph', status: links ? 'pass' : 'warn', detail: links ? `${links} links to your codes and countries.` : have.length ? 'No notice names your codes or countries yet.' : 'Run a shipments pipeline first so there is something to link to.' }] };
+    stages: { source: { rows: docs.length, feed: 'federal-register' }, match: { links, countryLinks, programLinks, yourObjects: have.length }, graph: { nodesByType: byType, edgesByType: eByType } },
+    checks: [{ name: 'Feed reachable', status: docs.length ? 'pass' : 'fail', detail: `${docs.length} notices from the last 45 days.` }, { name: 'Linked to countries and programs', status: links ? 'pass' : 'warn', detail: `${countryLinks} links to countries and ${programLinks} to Section 232 programs named in the notices.` }] };
 }
 
 /** CBP border feed -> Crossing nodes with current waits. */

@@ -107,6 +107,7 @@ export default function TradeGraph({ onOpenPipelines }) {
     return r;
   }, [data, adj, byId]);
   const counts = useMemo(() => { const c = {}; for (const n of data?.nodes || []) c[n.type] = (c[n.type] || 0) + 1; return c; }, [data]);
+  useEffect(() => { if (data && !counts[listType]) { const first = Object.keys(TYPES).find((t) => counts[t]); if (first) setListType(first); } }, [counts]); // eslint-disable-line react-hooks/exhaustive-deps
   const linkCounts = useMemo(() => { const c = {}; for (const e of data?.edges || []) c[e.type] = (c[e.type] || 0) + 1; return c; }, [data]);
 
   const visibleIds = useMemo(() => {
