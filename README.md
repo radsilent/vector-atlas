@@ -16,6 +16,7 @@ Live at https://vectoratlas.app
 - **Landed cost**: duties and fees for a load, including Section 232 programs, the Section 301
   country-of-origin duty, MPF and HMF.
 - **Border lanes**: live commercial wait times at US-Mexico and US-Canada crossings.
+- **Freight hubs**: the 150 principal US seaports, rail intermodal ramps, air cargo terminals, Ro/Ro terminals and truck parking (BTS National Transportation Atlas Database), searchable, nearest-first, and on the globe.
 - **Pipelines**: describe a pipeline in plain words and AI drafts it. Upload a shipments file or use a
   live feed; every build prices each load, runs health checks and writes a versioned, traceable
   trade graph.

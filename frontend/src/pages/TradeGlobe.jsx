@@ -9,7 +9,7 @@ import 'cesium/Build/Cesium/Widgets/widgets.css';
 import { feature } from 'topojson-client';
 import countriesTopo from 'world-atlas/countries-110m.json';
 import { colors, fonts } from '../theme.js';
-import { tariffLayers, borderWaits, tariffActions } from '../tariffs/api.js';
+import { tariffLayers, borderWaits, tariffActions, freightLocations, HUB_TYPES } from '../tariffs/api.js';
 import { majorSeaports } from '../mobility/data/majorSeaports.js';
 import { Badge } from '../tariffs/ui.jsx';
 
@@ -72,12 +72,13 @@ function Toggle({ on, onChange, children, swatch }) {
 
 const glass = { background: 'rgba(13,17,23,0.86)', border: `1px solid ${colors.borderMuted}`, borderRadius: 8, backdropFilter: 'blur(6px)', color: colors.textPrimary };
 
-export default function TradeGlobe({ onOpen }) {
+export default function TradeGlobe({ onOpen, focus }) {
   const box = useRef(null);
   const viewer = useRef(null);
   const sources = useRef({});
   const [style, setStyle] = useState('satellite');
-  const [show, setShow] = useState({ duties: true, crossings: true, ports: true, lanes: true });
+  const [show, setShow] = useState({ duties: true, crossings: true, ports: false, lanes: true, hub_port: true, hub_rail: true, hub_air: false, hub_roro: false, hub_parking: false });
+  const [hubs, setHubs] = useState(null);
   const [data, setData] = useState({ layers: null, border: null, actions: null });
   const [picked, setPicked] = useState(null);
   const [error, setError] = useState('');
@@ -116,7 +117,7 @@ export default function TradeGlobe({ onOpen }) {
       const e = hit?.id;
       setPicked(e?.properties ? e.properties.getValue(Cesium.JulianDate.now()) : null);
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
-    for (const k of ['duties', 'lanes', 'ports', 'crossings']) {
+    for (const k of ['duties', 'lanes', 'ports', 'crossings', ...Object.keys(HUB_TYPES).map((t) => `hub_${t}`)]) {
       sources.current[k] = new Cesium.CustomDataSource(k);
       v.dataSources.add(sources.current[k]);
     }
@@ -214,6 +215,33 @@ export default function TradeGlobe({ onOpen }) {
     viewer.current?.scene.requestRender();
   }, []);
 
+  // US freight hubs (BTS NTAD).
+  useEffect(() => { freightLocations().then(setHubs).catch((e) => setError(e.message)); }, []);
+  useEffect(() => {
+    if (!hubs || !viewer.current) return;
+    for (const t of Object.keys(HUB_TYPES)) sources.current[`hub_${t}`]?.entities.removeAll();
+    for (const l of hubs.locations) {
+      const src = sources.current[`hub_${l.type}`];
+      if (!src) continue;
+      src.entities.add({
+        id: l.id,
+        position: Cesium.Cartesian3.fromDegrees(l.lon, l.lat),
+        point: { pixelSize: l.type === 'parking' ? 4 : l.type === 'port' ? 8 : 6, color: Cesium.Color.fromCssColorString(HUB_TYPES[l.type].color), outlineColor: Cesium.Color.BLACK, outlineWidth: 1, disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          scaleByDistance: new Cesium.NearFarScalar(2e5, 1.6, 1.5e7, 0.8) },
+        properties: { kind: 'hub', title: l.name, hub: l },
+      });
+    }
+    viewer.current.scene.requestRender();
+  }, [hubs]);
+
+  // Fly to a location chosen elsewhere (Freight hubs tab).
+  useEffect(() => {
+    if (!focus || !viewer.current) return;
+    setShow((s) => ({ ...s, [`hub_${focus.type}`]: true }));
+    viewer.current.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(focus.lon, focus.lat, 90_000), duration: 1.8 });
+    setPicked({ kind: 'hub', title: focus.name, hub: focus });
+  }, [focus]);
+
   // Layer visibility.
   useEffect(() => {
     for (const [k, on] of Object.entries(show)) if (sources.current[k]) sources.current[k].show = on;
@@ -252,7 +280,14 @@ export default function TradeGlobe({ onOpen }) {
         )}
         <Toggle on={show.crossings} onChange={(on) => setShow((s) => ({ ...s, crossings: on }))} swatch="#22c55e">Border crossings (live waits)</Toggle>
         <Toggle on={show.lanes} onChange={(on) => setShow((s) => ({ ...s, lanes: on }))} swatch="#a78bfa">Trade lanes</Toggle>
-        <Toggle on={show.ports} onChange={(on) => setShow((s) => ({ ...s, ports: on }))} swatch="#38bdf8">Top seaports</Toggle>
+        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.6, color: colors.textMuted, margin: '8px 0 2px' }}>US FREIGHT HUBS</div>
+        {Object.entries(HUB_TYPES).map(([t, h]) => (
+          <Toggle key={t} on={show[`hub_${t}`]} onChange={(on) => setShow((s) => ({ ...s, [`hub_${t}`]: on }))} swatch={h.color}>
+            {h.label}{hubs?.counts?.[t] ? <span style={{ color: colors.textMuted }}> ({hubs.counts[t].toLocaleString()})</span> : null}
+          </Toggle>
+        ))}
+        <Toggle on={show.ports} onChange={(on) => setShow((s) => ({ ...s, ports: on }))} swatch="#64748b">World container ports</Toggle>
+        <button type="button" style={{ ...chip, marginTop: 6 }} onClick={() => onOpen('hubs')}>Search all freight hubs</button>
         <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
           <button type="button" style={chip} onClick={() => fly(-98, 28, 16_500_000)}>World</button>
           <button type="button" style={chip} onClick={() => fly(-103, 30.5, 2_600_000)}>US-Mexico</button>
@@ -317,7 +352,20 @@ function Picked({ p, onOpen, onClose }) {
           <button type="button" onClick={() => onOpen('lanes')} style={{ ...chip, marginTop: 10 }}>All border lanes</button>
         </div>
       )}
+      {p.kind === 'hub' && <HubDetail hub={p.hub} />}
       {['port', 'lane', 'us'].includes(p.kind) && <div style={{ fontSize: 12, color: colors.textSecondary, marginTop: 6 }}>{p.body}</div>}
+    </div>
+  );
+}
+
+function HubDetail({ hub }) {
+  const t = HUB_TYPES[hub.type];
+  return (
+    <div style={{ fontSize: 12, lineHeight: 1.6, marginTop: 6 }}>
+      <div><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, background: t?.color, marginRight: 6 }} />{t?.one}{hub.city || hub.state ? ` · ${[hub.city, hub.state].filter(Boolean).join(', ')}` : ''}</div>
+      {Object.entries(hub.props || {}).map(([k, v]) => <div key={k}><span style={{ color: colors.textSecondary }}>{k}:</span> {String(v)}</div>)}
+      <div style={{ color: colors.textMuted, marginTop: 6 }}>{hub.lat.toFixed(4)}, {hub.lon.toFixed(4)} · Source: BTS National Transportation Atlas Database</div>
+      <a href={`https://www.google.com/maps/search/?api=1&query=${hub.lat},${hub.lon}`} target="_blank" rel="noreferrer" style={{ ...chip, display: 'inline-block', marginTop: 8, textDecoration: 'none' }}>Open in Google Maps</a>
     </div>
   );
 }

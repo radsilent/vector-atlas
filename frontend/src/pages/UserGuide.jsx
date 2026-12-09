@@ -66,6 +66,17 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'hubs', title: 'Freight hubs', tab: 'hubs',
+    intro: 'Pickup and drop points across the US: the 150 principal seaports, rail intermodal ramps (container and trailer terminals), air cargo terminals, Ro/Ro vehicle terminals and interstate truck parking, from the BTS National Transportation Atlas Database.',
+    steps: [
+      'Turn types on and off with the colored chips, filter by state, and search by name, city, railroad, operator or highway.',
+      'Type a city with a hub (for example Laredo) or coordinates (27.5, -99.5) in the distance box to list the nearest hubs first, with miles.',
+      'Click a row for the address, railroads, operators or truck spaces, and a Google Maps link.',
+      'Click Show on globe to fly the world view to it. The same hubs are layers on the world view; seaports and rail ramps are on by default.',
+    ],
+    note: 'These are federal records, some last updated between 2018 and 2022. Call ahead to confirm hours and services before you send a truck.',
+  },
+  {
     id: 'pipelines', title: 'Pipelines', tab: 'pipelines',
     intro: 'Pipelines turn your shipment files, or a live feed, into priced, checked data in the trade graph. You can build and change them by describing what you want. Sign in to use them.',
     steps: [

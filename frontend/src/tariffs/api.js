@@ -103,3 +103,17 @@ export const graphApi = {
   node: (id) => call('GET', `/api/graph/node?id=${encodeURIComponent(id)}`),
   impact: (id, delta) => call('GET', `/api/graph/impact?node=${encodeURIComponent(id)}&delta=${delta}`),
 };
+
+/** US freight locations (BTS NTAD): seaports, rail ramps, air cargo, Ro/Ro, truck parking. Cached per page load. */
+let freightPromise = null;
+export function freightLocations() {
+  if (!freightPromise) freightPromise = fetch('/api/freight/locations').then((r) => r.json()).then((d) => { if (!d.ok) throw new Error(d.error || 'Freight locations unavailable'); return d; }).catch((e) => { freightPromise = null; throw e; });
+  return freightPromise;
+}
+export const HUB_TYPES = {
+  port: { label: 'Seaports', one: 'Seaport', color: '#38bdf8' },
+  rail: { label: 'Rail intermodal ramps', one: 'Rail intermodal ramp', color: '#f97316' },
+  air: { label: 'Air cargo terminals', one: 'Air cargo terminal', color: '#e879f9' },
+  roro: { label: 'Ro/Ro terminals', one: 'Ro/Ro terminal', color: '#2dd4bf' },
+  parking: { label: 'Truck parking', one: 'Truck parking', color: '#94a3b8' },
+};

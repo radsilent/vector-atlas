@@ -23,6 +23,7 @@ const BorderLanes = lazyPage(() => import('./pages/BorderLanes.jsx'));
 const Pipelines = lazyPage(() => import('./pages/Pipelines.jsx'));
 const TradeGraph = lazyPage(() => import('./pages/TradeGraph.jsx'));
 const UserGuide = lazyPage(() => import('./pages/UserGuide.jsx'));
+const FreightHubs = lazyPage(() => import('./pages/FreightHubs.jsx'));
 
 const TABS = [
   { id: 'globe', label: 'World view', short: 'Globe' },
@@ -30,6 +31,7 @@ const TABS = [
   { id: 'alerts', label: 'Tariff alerts', short: 'Alerts' },
   { id: 'cost', label: 'Landed cost', short: 'Cost' },
   { id: 'lanes', label: 'Border lanes', short: 'Lanes' },
+  { id: 'hubs', label: 'Freight hubs', short: 'Hubs' },
   { id: 'pipelines', label: 'Pipelines', short: 'Data' },
   { id: 'graph', label: 'Trade graph', short: 'Graph' },
   { id: 'guide', label: 'User guide', short: 'Guide' },
@@ -64,6 +66,7 @@ function tabFromHash() {
 export default function App() {
   const [activeTab, setActiveTab] = useState(tabFromHash);
   const [costCode, setCostCode] = useState('');
+  const [hubFocus, setHubFocus] = useState(null);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -103,7 +106,8 @@ export default function App() {
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingBottom: isMobile ? 'calc(56px + env(safe-area-inset-bottom))' : 0 }}>
         <ErrorBoundary>
           <Suspense fallback={fallback}>
-            {activeTab === 'globe' && <TradeGlobe onOpen={setActiveTab} />}
+            {activeTab === 'globe' && <TradeGlobe onOpen={setActiveTab} focus={hubFocus} />}
+            {activeTab === 'hubs' && <FreightHubs onShow={(l) => { setHubFocus({ ...l, at: Date.now() }); setActiveTab('globe'); }} />}
             {activeTab === 'lookup' && <TariffLookup onCost={openCost} />}
             {activeTab === 'alerts' && <TariffAlerts />}
             {activeTab === 'cost' && <LandedCost key={costCode} initialCode={costCode} />}
