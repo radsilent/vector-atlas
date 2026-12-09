@@ -1,0 +1,90 @@
+#env
+.env
+.env.*
+!.env.example
+!.env.v2.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+*.pem
+*.key
+*.crt
+
+# Secrets (do not commit)
+credentials.json
+
+# Prediction backend
+backend/models
+backend/__pycache__
+backend/sat_store/
+
+# Local secrets
+.env.backend
+cloudflare-env-values.txt
+
+
+.env.local
+
+# Supabase local state / temp (do not commit)
+supabase/.temp/
+supabase/.branches/
+supabase/maintenance/
+
+# Local database dumps (large data files)
+supabase/data-dump/
+
+# PostgREST config (contains local credentials)
+postgrest.conf
+
+# ETL caches / local artifacts
+etl/cache/
+etl/pipelines/__pycache__/
+etl/pipelines/supabase/
+
+# Virtualenvs
+.venv/
+backend/.venv/
+etl/.venv/
+
+# Local datasets (downloaded)
+etl/data/openflights/
+etl/data/natural_earth/
+
+# Cursor / editor worktrees
+.cursor/
+
+# Validation run outputs (generated)
+docs/validation/runs/
+
+# Large archives (exceed GitHub 100MB limit)
+*.zip
+
+# Stray local files
+etl/pipelines/my-supabase-project/
+etl/pipelines/0:
+
+
+

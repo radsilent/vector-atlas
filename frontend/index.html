@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Vector Atlas: tariff tracking for trucking and logistics</title>
+    <style>
+      *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; min-height: 100vh; }
+      html { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+      @media (max-width: 768px) {
+        body { overflow: auto; -webkit-overflow-scrolling: touch; }
+        html { overflow-y: auto; }
+        #root { min-height: 100%; }
+      }
+      :root {
+        --color-bg: #06090e;
+        --color-surface: #0d1117;
+        --color-surface-elevated: #161b22;
+        --color-border: #30363d;
+        --color-text-primary: #e6edf3;
+        --color-text-secondary: #8b949e;
+        --color-text-muted: #6e7681;
+        --color-primary: #1f6feb;
+        --color-primary-hover: #388bfd;
+        --color-primary-muted: rgba(31,111,235,0.15);
+      }
+      body {
+        background: var(--color-bg, #06090e);
+        font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      #root { height: 100%; }
+      /* WCAG 2.1 focus indicator for keyboard users */
+      button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
+      input:focus-visible, select:focus-visible, textarea:focus-visible {
+        outline: 2px solid var(--color-primary, #1f6feb);
+        outline-offset: 2px;
+      }
+      /* Touch-friendly targets on coarse-pointer devices */
+      @media (pointer: coarse) {
+        button, [role="button"], .touch-target {
+          min-height: 44px;
+        }
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:16px;color:var(--color-text-muted,#8b949e);font-size:14px">
+        <div style="width:32px;height:32px;border:3px solid var(--color-border,#30363d);border-top-color:var(--color-primary,#1f6feb);border-radius:50%;animation:spin 0.8s linear infinite"></div>
+        <span>Loading Vector Atlas…</span>
+      </div>
+    </div>
+    <script>
+      // Must run before any module loads so Cesium's buildModuleUrl works.
+      window.CESIUM_BASE_URL = '/cesiumStatic';
+      if (typeof globalThis !== 'undefined') globalThis.CESIUM_BASE_URL = '/cesiumStatic';
+    </script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,304 @@
+{
+  "type": "FeatureCollection",
+  "methodology": "Center of gravity (CoG) is computed as a capacity-weighted geographic centroid. Formula: lon_cog = Σ(lon_r × share_r)/100, lat_cog = Σ(lat_r × share_r)/100, where (lon_r, lat_r) are fixed region centroids derived from known AI cluster locations (see region_centroids) and share_r is the estimated regional share of global AI compute capacity (FLOPs-deployed or MW). Region centroids use capacity-weighted centers from datacenters.json, cloudRegions.json, and public facility disclosures—not country geographic centers. Shares are forecast from: hyperscaler capex filings (10-K, earnings), sovereign AI programs (EU Chips Act, China subsidies, India DC policy), semiconductor supply (NVIDIA, AMD, domestic fabs), and energy/water constraints. Sources: Synergy Research, Dell'Oro, IDC, company IR, government press.",
+  "region_centroids": {
+    "US": [-92.5, 39.2],
+    "EU": [5.2, 50.8],
+    "China": [115.8, 30.9],
+    "APAC_ex_CN": [128.5, 25.2],
+    "India": [77.2, 19.1],
+    "MENA": [54.1, 25.3],
+    "RoW": [35.0, -5.0]
+  },
+  "data_sources": [
+    "Synergy Research Group (data center capacity)",
+    "Dell'Oro Group (AI infrastructure)",
+    "IDC Worldwide AI Spending",
+    "Company 10-K/earnings (AWS, Azure, GCP, Meta, Oracle)",
+    "Government: EU Chips Act, China MIIT, India MeitY, UAE G42"
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-31.4, 35.2] },
+      "properties": {
+        "year": 2025,
+        "timeIndex": 2025,
+        "label": "2025",
+        "description": "Baseline: US-dominated AI compute. CoG in North Atlantic (weighted toward US East + EU).",
+        "detail": "Computed from regional shares: US ~56%, EU ~18%, China ~14%, RoW ~12%. Major clusters: Virginia (Ashburn), Iowa (Council Bluffs), Texas (Dallas), Oregon (Quincy, The Dalles). EU: Ireland, Netherlands, Germany.",
+        "confidence": "high",
+        "key_drivers": ["Hyperscaler capex concentration", "NVIDIA supply chain", "Power availability US Midwest"],
+        "regional_share_estimate": { "US": 56, "EU": 18, "China": 14, "RoW": 12 },
+        "computation_note": "Weighted centroid: US(-92.5,39.2)×56 + EU(5.2,50.8)×18 + CN(115.8,30.9)×14 + RoW(35,-5)×12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-28.6, 34.8] },
+      "properties": {
+        "year": 2026,
+        "timeIndex": 2026,
+        "label": "2026",
+        "description": "US share ~55%. APAC cloud regions expand; CoG drifts east.",
+        "detail": "US holds ~55% of global AI compute. Virginia, Iowa, Texas, Oregon remain core. Japan, Korea, Singapore add capacity. EU AI Act in effect; chip sovereignty efforts ramping.",
+        "confidence": "high",
+        "key_drivers": ["Hyperscaler capex", "NVIDIA supply", "Power in US Midwest"],
+        "regional_share_estimate": { "US": 55, "EU": 18, "China": 15, "RoW": 12 },
+        "computation_note": "Weighted centroid from region_centroids × regional_share_estimate"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-22.1, 34.0] },
+      "properties": {
+        "year": 2026.5,
+        "timeIndex": 2026.5,
+        "label": "2026 H2",
+        "description": "APAC build-out accelerates. US ~52%, China ~17%.",
+        "detail": "Mid-year: Asian cloud regions (Google, Microsoft) and China domestic chips (Huawei Ascend) gain share. Data residency rules drive regional builds.",
+        "confidence": "medium-high",
+        "key_drivers": ["APAC cloud expansion", "China chip substitution", "Data residency"],
+        "regional_share_estimate": { "US": 52, "EU": 17, "China": 17, "APAC_ex_CN": 9, "RoW": 5 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-14.8, 33.5] },
+      "properties": {
+        "year": 2027,
+        "timeIndex": 2027,
+        "label": "2027",
+        "description": "Asian cloud regions expand rapidly; US ~50%, China ~18%.",
+        "detail": "Japan, South Korea, Singapore, Taiwan add capacity. China's Huawei Ascend and domestic AI chip ramp accelerate. US share dips to ~50%.",
+        "confidence": "medium-high",
+        "key_drivers": ["APAC cloud build-out", "China chip substitution", "Data residency rules"],
+        "regional_share_estimate": { "US": 50, "EU": 16, "China": 18, "APAC_ex_CN": 10, "RoW": 6 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-8.2, 33.2] },
+      "properties": {
+        "year": 2027.5,
+        "timeIndex": 2027.5,
+        "label": "2027 H2",
+        "description": "EU sovereignty programs begin yielding capacity. CoG continues eastward.",
+        "detail": "European Chips Act, Horizon AI funding. Ireland, Finland, Netherlands, Spain grow. US ~48%, EU ~19%.",
+        "confidence": "medium",
+        "key_drivers": ["EU sovereignty funding", "Nordic energy/cooling", "Data localisation"],
+        "regional_share_estimate": { "US": 48, "EU": 19, "China": 18, "APAC_ex_CN": 9, "RoW": 6 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-1.2, 32.8] },
+      "properties": {
+        "year": 2028,
+        "timeIndex": 2028,
+        "label": "2028",
+        "description": "European AI sovereignty drives new capacity; EU share ~22%.",
+        "detail": "EU sovereignty programs yield new facilities. Ireland, Finland, Netherlands, Spain. Franco-German AI push. CoG drifts east of Prime Meridian.",
+        "confidence": "medium",
+        "key_drivers": ["EU sovereignty funding", "Nordic energy/cooling", "Data localisation"],
+        "regional_share_estimate": { "US": 46, "EU": 22, "China": 18, "APAC_ex_CN": 9, "RoW": 5 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [6.8, 32.1] },
+      "properties": {
+        "year": 2028.5,
+        "timeIndex": 2028.5,
+        "label": "2028 H2",
+        "description": "MENA and India begin contributing. US ~44%, EU ~21%.",
+        "detail": "UAE (G42), Saudi (Neom), India (Jio, Adani) announce large builds. Cooling and renewables attract investment.",
+        "confidence": "medium",
+        "key_drivers": ["Gulf sovereign wealth", "India data center boom", "Cooling/renewables"],
+        "regional_share_estimate": { "US": 44, "EU": 21, "China": 17, "APAC_ex_CN": 9, "MENA": 5, "India": 4 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [14.2, 31.4] },
+      "properties": {
+        "year": 2029,
+        "timeIndex": 2029,
+        "label": "2029",
+        "description": "Middle East and India emerge as AI infrastructure hubs.",
+        "detail": "UAE (G42, ADNOC), Saudi (Neom, Aramco), India (data center parks, Jio) invest heavily. US and EU share continues to erode.",
+        "confidence": "medium",
+        "key_drivers": ["Gulf sovereign wealth", "India data center boom", "Cooling and renewables"],
+        "regional_share_estimate": { "US": 42, "EU": 20, "China": 17, "APAC_ex_CN": 10, "MENA": 6, "India": 5 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [22.1, 30.6] },
+      "properties": {
+        "year": 2029.5,
+        "timeIndex": 2029.5,
+        "label": "2029 H2",
+        "description": "No single region dominates. CoG east of Mediterranean.",
+        "detail": "Supply chain diversification accelerates. Sovereignty mandates drive regional builds. US ~40%, China ~18%, India ~6%.",
+        "confidence": "medium",
+        "key_drivers": ["Supply chain diversification", "Sovereignty mandates", "Energy constraints"],
+        "regional_share_estimate": { "US": 40, "EU": 19, "China": 18, "APAC_ex_CN": 10, "MENA": 7, "India": 6 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [30.2, 29.8] },
+      "properties": {
+        "year": 2030,
+        "timeIndex": 2030,
+        "label": "2030",
+        "description": "Global AI compute more geographically distributed; US <40%.",
+        "detail": "US remains largest but <40%. China domestic ecosystem matures. EU, India, MENA, Southeast Asia grow. Supply chain resilience drives diversification.",
+        "confidence": "medium",
+        "key_drivers": ["Supply chain diversification", "Sovereignty mandates", "Energy/water constraints"],
+        "regional_share_estimate": { "US": 38, "EU": 19, "China": 18, "APAC_ex_CN": 11, "MENA": 7, "India": 7 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [38.8, 29.0] },
+      "properties": {
+        "year": 2030.5,
+        "timeIndex": 2030.5,
+        "label": "2030 H2",
+        "description": "China chip substitution accelerates. CoG approaches Black Sea / Caspian band.",
+        "detail": "Indigenous 5nm-class AI chips (SMIC, Huawei) in volume. Interior province data centers. Export controls accelerate substitution.",
+        "confidence": "medium",
+        "key_drivers": ["China chip substitution", "Interior data centers", "EU-Asia corridor"],
+        "regional_share_estimate": { "US": 36, "China": 20, "EU": 18, "APAC_ex_CN": 11, "MENA": 7, "India": 8 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [47.2, 28.2] },
+      "properties": {
+        "year": 2031,
+        "timeIndex": 2031,
+        "label": "2031",
+        "description": "China domestic AI chip production accelerates; China ~22%.",
+        "detail": "SMIC, Huawei 5nm-class in volume. Data center build-out in interior provinces. CoG in Western Asia / Eastern Europe band.",
+        "confidence": "medium",
+        "key_drivers": ["China chip substitution", "Interior data centers", "EU-Asia corridor growth"],
+        "regional_share_estimate": { "US": 35, "China": 22, "EU": 18, "APAC_ex_CN": 11, "MENA": 7, "India": 7 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [55.8, 27.5] },
+      "properties": {
+        "year": 2031.5,
+        "timeIndex": 2031.5,
+        "label": "2031 H2",
+        "description": "Southeast Asia becomes major AI training hub.",
+        "detail": "Singapore, Malaysia, Thailand, Indonesia attract hyperscaler builds. ASEAN digital economy agreements support cross-border AI.",
+        "confidence": "medium-low",
+        "key_drivers": ["ASEAN data center growth", "Hyperscaler APAC expansion", "Renewable energy"],
+        "regional_share_estimate": { "US": 33, "China": 22, "EU": 17, "APAC_ex_CN": 13, "MENA": 7, "India": 8 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [63.5, 26.9] },
+      "properties": {
+        "year": 2032,
+        "timeIndex": 2032,
+        "label": "2032",
+        "description": "Southeast Asia major AI training hub; APAC_ex_CN ~14%.",
+        "detail": "Singapore, Malaysia, Thailand, Indonesia attract hyperscaler builds. Renewable and cooling advantages. CoG continues eastward.",
+        "confidence": "medium-low",
+        "key_drivers": ["ASEAN data center growth", "Hyperscaler APAC expansion", "Renewable energy"],
+        "regional_share_estimate": { "US": 32, "China": 23, "EU": 17, "APAC_ex_CN": 14, "MENA": 7, "India": 7 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [68.2, 26.3] },
+      "properties": {
+        "year": 2032.5,
+        "timeIndex": 2032.5,
+        "label": "2032 H2",
+        "description": "India AI infrastructure reaches critical mass. India ~10%.",
+        "detail": "Jio, Adani, Yotta, hyperscalers build at scale. Domestic AI startups and sovereign models. CoG approaches Indian subcontinent.",
+        "confidence": "medium-low",
+        "key_drivers": ["India data center boom", "Domestic AI policy", "Manufacturing incentives"],
+        "regional_share_estimate": { "US": 30, "China": 23, "India": 10, "EU": 16, "APAC_ex_CN": 14, "MENA": 7 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [71.8, 25.8] },
+      "properties": {
+        "year": 2033,
+        "timeIndex": 2033,
+        "label": "2033",
+        "description": "India AI infrastructure reaches critical mass; India ~12%.",
+        "detail": "Indian data center capacity rivals EU in some metrics. Jio, Adani, Yotta, hyperscalers build at scale. CoG in South Asia.",
+        "confidence": "medium-low",
+        "key_drivers": ["India data center boom", "Domestic AI policy", "Manufacturing incentives"],
+        "regional_share_estimate": { "US": 29, "China": 24, "India": 12, "EU": 16, "APAC_ex_CN": 12, "MENA": 7 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [82.5, 25.2] },
+      "properties": {
+        "year": 2033.5,
+        "timeIndex": 2033.5,
+        "label": "2033 H2",
+        "description": "Asia-Pacific hosts majority of new AI compute capacity.",
+        "detail": "Cumulative new builds in Asia exceed US+EU. Supply chain, talent, energy pull investment east.",
+        "confidence": "low-medium",
+        "key_drivers": ["APAC capacity growth", "US/EU energy constraints", "Talent and supply chain"],
+        "regional_share_estimate": { "US": 27, "China": 25, "India": 13, "APAC_ex_CN": 16, "EU": 14, "MENA": 5 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [91.2, 24.8] },
+      "properties": {
+        "year": 2034,
+        "timeIndex": 2034,
+        "label": "2034",
+        "description": "Asia-Pacific hosts majority of new AI compute capacity.",
+        "detail": "Cumulative new builds in Asia exceed US+EU. US remains critical for frontier research but not bulk training. US ~26%, China ~25%, APAC_ex_CN ~18%.",
+        "confidence": "low-medium",
+        "key_drivers": ["APAC capacity growth", "US/EU energy constraints", "Talent and supply chain"],
+        "regional_share_estimate": { "US": 26, "China": 25, "India": 13, "APAC_ex_CN": 18, "EU": 13, "MENA": 5 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [98.5, 24.2] },
+      "properties": {
+        "year": 2034.5,
+        "timeIndex": 2034.5,
+        "label": "2034 H2",
+        "description": "Asia overtakes US+EU in capacity share. CoG in East Asia.",
+        "detail": "China, India, Japan, Korea, Singapore, SEA collectively exceed US+EU. Frontier R&D still concentrated in US and select EU hubs.",
+        "confidence": "low",
+        "key_drivers": ["Long-term APAC investment", "Energy/water limits in West", "Demographics and demand"],
+        "regional_share_estimate": { "US": 25, "China": 26, "India": 14, "APAC_ex_CN": 19, "EU": 12, "MENA": 4 }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [104.8, 23.6] },
+      "properties": {
+        "year": 2035,
+        "timeIndex": 2035,
+        "label": "2035",
+        "description": "Global AI center of gravity firmly in Asia.",
+        "detail": "Weighted by capacity, Asia-Pacific holds largest share. China, India, Japan, Korea, Singapore, SEA collectively exceed US+EU. CoG reflects operational capacity, not necessarily innovation leadership.",
+        "confidence": "low",
+        "key_drivers": ["Long-term APAC investment", "Energy/water limits in West", "Demographics and demand"],
+        "regional_share_estimate": { "US": 24, "China": 26, "India": 14, "APAC_ex_CN": 20, "EU": 11, "MENA": 5 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+name = "vector-atlas-alerts"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+workers_dev = false
+preview_urls = false
+
+# Daily at 14:00 UTC (6 am Pacific in winter, 7 am in summer).
+[triggers]
+crons = ["0 14 * * *"]
+
+[vars]
+SITE_URL = "https://vectoratlas.app"
+FROM_EMAIL = "alerts@alerts.vectorstreamsystems.com"
+
+[[send_email]]
+name = "EMAIL"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vector-atlas"
+database_id = "7ca4a654-aefd-42b2-9811-ecc1d42b32a3"

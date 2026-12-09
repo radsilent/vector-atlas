@@ -1,0 +1,18 @@
+# Cloudflare Pages configuration
+# Used when V2 build system is enabled. Ensures correct build output path from repo root.
+# Docs: https://developers.cloudflare.com/pages/functions/wrangler-configuration
+name = "vector-atlas"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-05-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vector-atlas"
+database_id = "7ca4a654-aefd-42b2-9811-ecc1d42b32a3"
+
+[[services]]
+binding = "ALERTS"
+service = "vector-atlas-alerts"
+
+[ai]
+binding = "AI"
