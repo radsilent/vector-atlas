@@ -22,6 +22,7 @@ const LandedCost = lazyPage(() => import('./pages/LandedCost.jsx'));
 const BorderLanes = lazyPage(() => import('./pages/BorderLanes.jsx'));
 const Pipelines = lazyPage(() => import('./pages/Pipelines.jsx'));
 const TradeGraph = lazyPage(() => import('./pages/TradeGraph.jsx'));
+const UserGuide = lazyPage(() => import('./pages/UserGuide.jsx'));
 
 const TABS = [
   { id: 'globe', label: 'World view', short: 'Globe' },
@@ -31,6 +32,7 @@ const TABS = [
   { id: 'lanes', label: 'Border lanes', short: 'Lanes' },
   { id: 'pipelines', label: 'Pipelines', short: 'Data' },
   { id: 'graph', label: 'Trade graph', short: 'Graph' },
+  { id: 'guide', label: 'User guide', short: 'Guide' },
 ];
 
 const tabStyle = (isActive, isMobile) => ({
@@ -108,6 +110,7 @@ export default function App() {
             {activeTab === 'lanes' && <BorderLanes />}
             {activeTab === 'pipelines' && <Pipelines onOpenGraph={() => setActiveTab('graph')} />}
             {activeTab === 'graph' && <TradeGraph onOpenPipelines={() => setActiveTab('pipelines')} />}
+            {activeTab === 'guide' && <UserGuide onOpen={setActiveTab} />}
           </Suspense>
         </ErrorBoundary>
       </div>

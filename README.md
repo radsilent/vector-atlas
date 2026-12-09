@@ -19,6 +19,7 @@ Live at https://vectoratlas.app
 - **Pipelines**: describe a pipeline in plain words and AI drafts it. Upload a shipments file or use a
   live feed; every build prices each load, runs health checks and writes a versioned, traceable
   trade graph.
+- **User guide**: how each part works, with prompts to try.
 - **Trade graph**: an object explorer and link-analysis canvas over shipments, HTS codes, countries,
   tariff programs, crossings and tariff notices, with what-if impact for a rate change.
 
