@@ -257,7 +257,7 @@ async function runUpload(env, owner, pipeline, spec, input, runId) {
     { name: 'Locations matched to hubs', status: !wantsPlaces ? 'warn' : !places ? 'fail' : geo.unresolved ? 'warn' : 'pass',
       detail: !wantsPlaces ? 'Map a pickup, delivery or crossing column to link loads to the nearest ports, rail ramps and truck parking.'
         : !places ? 'Freight hub data could not be loaded for this build.'
-        : `${geo.resolved} locations matched, ${geo.unresolved} not matched${geo.unresolved ? ` (for example ${[...geo.unresolvedNames.keys()].slice(0, 3).join(', ')}; use a city with a hub, a crossing name, or "lat, lon")` : ''}; ${geo.hubLinks} hub links within ${MAX_HUB_MILES} miles.` },
+        : `${geo.resolved} locations matched, ${geo.unresolved} not matched${geo.unresolved ? ` (for example ${[...geo.unresolvedNames.keys()].slice(0, 3).join(', ')}; add the state (City, ST), use a US crossing name, or "lat, lon"; places outside the US are not matched)` : ''}; ${geo.hubLinks} hub links within ${MAX_HUB_MILES} miles.` },
     { name: 'Section 232 inferred', status: Object.keys(stats.byProgram).length ? 'warn' : 'pass', detail: Object.keys(stats.byProgram).length ? 'Section 232 programs were inferred from the HTS chapter. Confirm them with your broker.' : 'No rows fall in a Section 232 chapter.' },
   ];
   return stats;

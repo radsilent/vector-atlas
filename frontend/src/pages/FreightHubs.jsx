@@ -30,19 +30,18 @@ export default function FreightHubs({ onShow }) {
 
   const states = useMemo(() => [...new Set((d?.locations || []).map((l) => l.state).filter(Boolean))].sort(), [d]);
 
-  // "Near" accepts a hub name already in the list (e.g. "Laredo", "Savannah") or "lat, lon".
-  const setNearFrom = (text) => {
-    setNear(text); setNearErr('');
-    const t = text.trim();
-    if (!t) { setOrigin(null); return; }
-    const m = t.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
-    if (m) { setOrigin({ lat: Number(m[1]), lon: Number(m[2]), label: t }); return; }
-    const hit = (d?.locations || []).find((l) => l.name.toLowerCase() === t.toLowerCase())
-      || (d?.locations || []).find((l) => l.city && l.city.toLowerCase() === t.toLowerCase())
-      || (d?.locations || []).find((l) => `${l.name} ${l.city}`.toLowerCase().includes(t.toLowerCase()));
-    if (hit) setOrigin({ lat: hit.lat, lon: hit.lon, label: `${hit.name}${hit.state ? `, ${hit.state}` : ''}` });
-    else { setOrigin(null); setNearErr('No hub or city by that name. Type a city that has a hub, or coordinates like 27.5, -99.5.'); }
-  };
+  // "Near": any US place the server can resolve (City, ST, a crossing, a hub, or lat, lon). Debounced.
+  useEffect(() => {
+    const t = near.trim();
+    setNearErr('');
+    if (!t) { setOrigin(null); return undefined; }
+    const timer = setTimeout(() => {
+      fetch(`/api/freight/place?q=${encodeURIComponent(t)}`).then((r) => r.json()).then((d) => {
+        if (d.ok) setOrigin(d.place); else { setOrigin(null); setNearErr(d.error); }
+      }).catch(() => setNearErr('Could not look that place up.'));
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [near]);
 
   const rows = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -78,7 +77,7 @@ export default function FreightHubs({ onShow }) {
               <option value="">All states</option>
               {states.map((s) => <option key={s}>{s}</option>)}
             </select>
-            <input style={input} value={near} onChange={(e) => setNearFrom(e.target.value)} placeholder="Sort by distance from: a city (Laredo) or 27.5, -99.5" />
+            <input style={input} value={near} onChange={(e) => setNear(e.target.value)} placeholder="Sort by distance from: Dallas, TX or 27.5, -99.5" />
           </div>
           {nearErr && <Notice tone="warn">{nearErr}</Notice>}
           <div style={{ fontSize: 12, color: colors.textSecondary, margin: '6px 0 10px' }}>

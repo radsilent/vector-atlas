@@ -70,7 +70,7 @@ const SECTIONS = [
     intro: 'Pickup and drop points across the US: the 150 principal seaports, rail intermodal ramps (container and trailer terminals), air cargo terminals, Ro/Ro vehicle terminals and interstate truck parking, from the BTS National Transportation Atlas Database.',
     steps: [
       'Turn types on and off with the colored chips, filter by state, and search by name, city, railroad, operator or highway.',
-      'Type a city with a hub (for example Laredo) or coordinates (27.5, -99.5) in the distance box to list the nearest hubs first, with miles.',
+      'Type any US city (Dallas, TX), a crossing or coordinates (27.5, -99.5) in the distance box to list the nearest hubs first, with miles.',
       'Click a row for the address, railroads, operators or truck spaces, and a Google Maps link.',
       'Click Show on globe to fly the world view to it. The same hubs are layers on the world view; seaports and rail ramps are on by default.',
     ],
@@ -86,7 +86,7 @@ const SECTIONS = [
       'The tabs at the bottom show the data at each stage (Preview), the column types (Schema), the health checks run on every build, and the build history.',
       'To change a pipeline, type in the Ask AI bar, for example "treat rows with no mode as rail". It lists exactly what would change; nothing changes until you click Apply and rebuild.',
       'Upload new version adds a new file without losing the old one. Schedule daily rebuilds it every morning.',
-      'Map a pickup, delivery or crossing column and each load is linked in the trade graph to its nearest freight hubs within 150 miles: seaports for ocean, air cargo for air, rail ramps for rail, and rail ramps plus truck parking for truck and at border crossings. Locations can be a city that has a hub, a crossing name, or coordinates (32.78, -96.80); any that do not match are listed in the health checks.',
+      'Map a pickup, delivery or crossing column and each load is linked in the trade graph to its nearest freight hubs within 150 miles: seaports for ocean, air cargo for air, rail ramps for rail, and rail ramps plus truck parking for truck and at border crossings. Locations can be any US city (City, ST), a crossing or hub name, or coordinates (32.78, -96.80); any that do not match are listed in the health checks.',
     ],
     prompts: [
       'Price our northbound truck loads from Mexico. They qualify for USMCA. Rebuild it daily.',
