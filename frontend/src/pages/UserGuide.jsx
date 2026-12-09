@@ -86,6 +86,7 @@ const SECTIONS = [
       'The tabs at the bottom show the data at each stage (Preview), the column types (Schema), the health checks run on every build, and the build history.',
       'To change a pipeline, type in the Ask AI bar, for example "treat rows with no mode as rail". It lists exactly what would change; nothing changes until you click Apply and rebuild.',
       'Upload new version adds a new file without losing the old one. Schedule daily rebuilds it every morning.',
+      'Map a pickup, delivery or crossing column and each load is linked in the trade graph to its nearest freight hubs within 150 miles: seaports for ocean, air cargo for air, rail ramps for rail, and rail ramps plus truck parking for truck and at border crossings. Locations can be a city that has a hub, a crossing name, or coordinates (32.78, -96.80); any that do not match are listed in the health checks.',
     ],
     prompts: [
       'Price our northbound truck loads from Mexico. They qualify for USMCA. Rebuild it daily.',

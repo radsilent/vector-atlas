@@ -35,7 +35,7 @@ const LAYERS = {
   },
   parking: {
     service: 'NTAD_Truck_Stop_Parking', fields: '*',
-    map: (a, x, y) => ({ id: `parking:${a.OBJECTID}`, name: clean(a.nhs_rest_stop) || `${clean(a.highway_route)} truck parking`, city: clean(a.municipality), state: clean(a.state), lat: a.latitude ?? y, lon: a.longitude ?? x,
+    map: (a, x, y) => ({ id: `parking:${a.OBJECTID}`, name: clean(a.nhs_rest_stop) && !/^NHS Rest Stop or Truck Facility/i.test(clean(a.nhs_rest_stop)) ? clean(a.nhs_rest_stop) : `${clean(a.highway_route) || 'Highway'} truck parking${a.mile_post && !/^(NA|N\/A|0)?$/i.test(clean(a.mile_post)) ? `, mile ${clean(a.mile_post)}` : ''}`, city: clean(a.municipality), state: clean(a.state), lat: a.latitude ?? y, lon: a.longitude ?? x,
       props: { Highway: clean(a.highway_route), 'Mile post': clean(a.mile_post), County: clean(a.county), 'Truck spaces': a.number_of_spots ?? '' } }),
   },
 };
@@ -76,7 +76,7 @@ export async function onRequestGet({ request }) {
   const want = (url.searchParams.get('type') || '').split(',').filter((t) => LAYERS[t]);
   const types = want.length ? want : Object.keys(LAYERS);
   const cache = caches.default;
-  const key = new Request(`https://cache.vectoratlas.app/freight/${types.sort().join(',')}/v1`);
+  const key = new Request(`https://cache.vectoratlas.app/freight/${types.sort().join(',')}/v2`);
   const hit = await cache.match(key);
   if (hit) return hit;
   try {

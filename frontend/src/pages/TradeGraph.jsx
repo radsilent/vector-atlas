@@ -22,6 +22,7 @@ const TYPES = {
   TariffProgram: { color: '#f87171', label: 'Tariff programs', icon: 'T' },
   Crossing: { color: '#a78bfa', label: 'Crossings', icon: 'X' },
   Document: { color: '#94a3b8', label: 'Tariff notices', icon: 'D' },
+  Hub: { color: '#f97316', label: 'Freight hubs', icon: 'P' },
 };
 const LINK_HELP = {
   CLASSIFIED_AS: 'The shipment is classified under this HTS code.',
@@ -30,6 +31,7 @@ const LINK_HELP = {
   LINKED_ADD_ON: 'The tariff schedule links this HTS code to this Chapter 99 heading.',
   ENTERS_VIA: 'The load crosses into the US at this port or crossing.',
   CITES: 'This Federal Register notice names the code or country.',
+  NEAR_HUB: 'The nearest freight hub of this kind to the load\'s pickup, delivery or border crossing, with the straight-line miles (BTS National Transportation Atlas Database).',
 };
 const IMPACT_TYPES = ['Country', 'TariffProgram', 'HTSCode'];
 const PALETTE = ['#60a5fa', '#f472b6', '#34d399', '#fbbf24', '#a78bfa', '#f87171', '#22d3ee', '#fb923c', '#a3e635', '#e879f9'];

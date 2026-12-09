@@ -4,7 +4,7 @@
  * A pipeline spec (JSON, stored per pipeline):
  *   {
  *     source:   { kind: 'upload' } | { kind: 'feed', feed: 'federal-register' | 'border' },
- *     mapping:  { hts, origin, value, mode, crossing, quantity, reference, date }  // column names
+ *     mapping:  { hts, origin, value, mode, crossing, pickup, delivery, quantity, reference, date }  // column names
  *     defaults: { origin, mode, usmca },
  *     schedule: 'manual' | 'daily'
  *   }
@@ -14,9 +14,10 @@
 import { snapshotCode, digits, dotted } from './hts-core.js';
 import { getLayers } from './layers.js';
 import { cachedJson } from './tariff-http.js';
+import { loadPlaces, resolvePlace, nearestHubs, HUB_TYPES_FOR_MODE, HUB_TYPES_AT_CROSSING, MAX_HUB_MILES } from './hubs.js';
 import { parseRate, landedCost, countryDutyPercent } from '../../frontend/src/tariffs/calc.js';
 
-export const FIELDS = ['hts', 'origin', 'value', 'mode', 'crossing', 'quantity', 'reference', 'date'];
+export const FIELDS = ['hts', 'origin', 'value', 'mode', 'crossing', 'pickup', 'delivery', 'quantity', 'reference', 'date'];
 export const MAX_ROWS = 5000;
 const MAX_CODES = 150;
 
@@ -48,10 +49,12 @@ export function autoMap(columns) {
   const pick = (re) => columns.find((c) => re.test(c)) || '';
   return {
     hts: pick(/\b(hts|hs|tariff|harmon|commodity)\b|hts.?code|hs.?code/i),
-    origin: pick(/origin|country|coo\b/i),
+    origin: pick(/^(?!.*(city|location|address|zip|site)).*(origin|country|coo\b)/i),
     value: pick(/value|amount|price|invoice|cost|usd/i),
     mode: pick(/\bmode\b|transport|shipping.?method/i),
     crossing: pick(/crossing|port.?of.?entry|\bport\b|border/i),
+    pickup: pick(/pick.?up|ship.?from|shipper|origin.?(city|location|address|zip|site)|load.?(city|location)/i),
+    delivery: pick(/deliver|destination|\bdest\b|consignee|ship.?to|drop|receiver/i),
     quantity: pick(/qty|quantity|units|pieces|pcs/i),
     reference: pick(/\b(ref|reference|po|order|shipment|load|bol|id)\b/i),
     date: pick(/date|eta|ship.?day/i),
@@ -119,6 +122,15 @@ async function runUpload(env, owner, pipeline, spec, input, runId) {
   const layersByName = new Map(layers.countries.map((c) => [c.country, c]));
   const programs = new Map(layers.programs.map((p) => [p.heading, p]));
   const m = spec.mapping;
+  const wantsPlaces = Boolean(m.crossing || m.pickup || m.delivery);
+  const places = wantsPlaces ? await loadPlaces().catch(() => null) : null;
+  const geo = { resolved: 0, unresolved: 0, unresolvedNames: new Map(), hubLinks: 0, byType: {} };
+  const placeOf = (text) => {
+    if (!places || !String(text || '').trim()) return null;
+    const p = resolvePlace(text, places);
+    if (p) geo.resolved++; else { geo.unresolved++; const k = String(text).trim().slice(0, 60); geo.unresolvedNames.set(k, (geo.unresolvedNames.get(k) || 0) + 1); }
+    return p;
+  };
 
   const codes = [...new Set(rows.map((r) => digits(r[m.hts])).filter((d) => d.length >= 6))].slice(0, MAX_CODES);
   const snaps = new Map();
@@ -188,9 +200,24 @@ async function runUpload(env, owner, pipeline, spec, input, runId) {
       const aId = node(`program:${ref99}`, 'TariffProgram', ref99, { heading: ref99, rate: a.rate, description: a.description });
       edge(hId, aId, 'LINKED_ADD_ON', {});
     }
+    const linkHubs = (point, role, types) => {
+      for (const { hub, miles: mi } of nearestHubs(point, places, types)) {
+        const hId2 = node(`hub:${hub.id}`, 'Hub', hub.name, { hubType: hub.type, city: hub.city, state: hub.state, lat: hub.lat, lon: hub.lon, ...hub.props });
+        edge(sId, hId2, 'NEAR_HUB', { role, miles: mi });
+        geo.hubLinks++; geo.byType[hub.type] = (geo.byType[hub.type] || 0) + 1;
+      }
+    };
     if (m.crossing && r[m.crossing]) {
       const name = String(r[m.crossing]).trim().slice(0, 80);
-      edge(sId, node(`crossing:${name.toLowerCase()}`, 'Crossing', name, {}), 'ENTERS_VIA', {});
+      const at = placeOf(name);
+      edge(sId, node(`crossing:${name.toLowerCase()}`, 'Crossing', name, at ? { lat: at.lat, lon: at.lon, matched: at.label } : {}), 'ENTERS_VIA', {});
+      if (at) linkHubs(at, 'crossing', HUB_TYPES_AT_CROSSING);
+    }
+    const modeTypes = HUB_TYPES_FOR_MODE[mode] || HUB_TYPES_FOR_MODE.truck;
+    for (const [field, role] of [['pickup', 'pickup'], ['delivery', 'delivery']]) {
+      if (!m[field] || !r[m[field]]) continue;
+      const at = placeOf(r[m[field]]);
+      if (at) linkHubs(at, role, modeTypes);
     }
     stats.priced++;
     stats.value += value;
@@ -217,6 +244,7 @@ async function runUpload(env, owner, pipeline, spec, input, runId) {
       list: codes.slice(0, 150).map((d) => { const sn = snaps.get(d); return { code: sn?.code || dotted(d), found: Boolean(sn), description: sn?.description?.slice(0, 120) || null, general: sn?.general || null, usmca: sn?.usmca || null, addOns: sn ? Object.keys(sn.addOns || {}).length : 0 }; }) },
     price: { priced: stats.priced, skipped: stats.skipped, value: stats.value, duties: stats.duties, effectiveRate: stats.effectiveRate, ms: t3 - t2 },
     graph: { nodesByType: count(nodes.values(), 'type'), edgesByType: count(edges.values(), 'type'), ms: t4 - t3 },
+    hubs: wantsPlaces ? { resolved: geo.resolved, unresolved: geo.unresolved, unresolvedNames: [...geo.unresolvedNames.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20), links: geo.hubLinks, byType: geo.byType, maxMiles: MAX_HUB_MILES, available: Boolean(places) } : null,
   };
   const pct = (n) => (rows.length ? Math.round((n / rows.length) * 1000) / 10 : 0);
   stats.checks = [
@@ -226,6 +254,10 @@ async function runUpload(env, owner, pipeline, spec, input, runId) {
     { name: 'Rows priced', status: stats.skipped === 0 ? 'pass' : stats.priced ? 'warn' : 'fail', detail: `${stats.priced} priced, ${stats.skipped} skipped (${pct(stats.skipped)}%).` },
     { name: 'Origin present', status: !m.origin && !spec.defaults.origin ? 'warn' : (empty.origin || 0) - originDefaulted > 0 ? 'warn' : 'pass', detail: m.origin ? `${empty.origin || 0} rows empty${originDefaulted ? `, ${originDefaulted} filled with the default (${spec.defaults.origin})` : ''}.` : spec.defaults.origin ? `No origin column; every row uses ${spec.defaults.origin}.` : 'No origin column and no default; country duties cannot apply.' },
     { name: 'Unique load references', status: !m.reference ? 'warn' : dupes ? 'warn' : 'pass', detail: !m.reference ? 'No reference column mapped; loads are named by row.' : dupes ? `${dupes} references appear more than once.` : 'Every reference is unique.' },
+    { name: 'Locations matched to hubs', status: !wantsPlaces ? 'warn' : !places ? 'fail' : geo.unresolved ? 'warn' : 'pass',
+      detail: !wantsPlaces ? 'Map a pickup, delivery or crossing column to link loads to the nearest ports, rail ramps and truck parking.'
+        : !places ? 'Freight hub data could not be loaded for this build.'
+        : `${geo.resolved} locations matched, ${geo.unresolved} not matched${geo.unresolved ? ` (for example ${[...geo.unresolvedNames.keys()].slice(0, 3).join(', ')}; use a city with a hub, a crossing name, or "lat, lon")` : ''}; ${geo.hubLinks} hub links within ${MAX_HUB_MILES} miles.` },
     { name: 'Section 232 inferred', status: Object.keys(stats.byProgram).length ? 'warn' : 'pass', detail: Object.keys(stats.byProgram).length ? 'Section 232 programs were inferred from the HTS chapter. Confirm them with your broker.' : 'No rows fall in a Section 232 chapter.' },
   ];
   return stats;

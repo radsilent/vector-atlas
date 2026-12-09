@@ -13,7 +13,7 @@ import SignInPanel from '../components/SignInPanel.jsx';
 
 const FIELD_LABELS = {
   hts: 'HTS code', origin: 'Country of origin', value: 'Customs value (USD)', mode: 'Transport mode',
-  crossing: 'Port or crossing', quantity: 'Quantity', reference: 'Load or PO reference', date: 'Ship date',
+  crossing: 'Port or crossing', pickup: 'Pickup location', delivery: 'Delivery location', quantity: 'Quantity', reference: 'Load or PO reference', date: 'Ship date',
 };
 const SOURCES = [
   ['upload', 'Shipments file', 'CSV or Excel of loads: HTS code, origin, value. Priced line by line and added to the graph.'],

@@ -53,6 +53,7 @@ async function draft(env, { description, columns, sample, current, hasInput }) {
   const fallback = { spec: base, by: 'rules', name: null, explanation: '' };
   if (!env.AI) return current ? { ...fallback, note: 'AI is unavailable right now, so nothing was changed.' } : fallback;
   const fieldHelp = `Fields a shipments file can map (to an EXACT column name, or "" for none): ${FIELDS.join(', ')}.
+pickup and delivery are location columns (a city, a hub or terminal name, or coordinates) used to link each load to its nearest seaports, rail ramps, air cargo terminals and truck parking; crossing is the US port of entry.
 Defaults: origin = country assumed when a row has none ("" for none); mode = truck|rail|ocean|air, used when a row has no mode; usmca = true only if the user says the goods qualify for USMCA.
 Sources: {"kind":"upload"} prices a shipments file; {"kind":"feed","feed":"federal-register"} tracks new tariff notices; {"kind":"feed","feed":"border"} tracks CBP truck border waits.
 Schedule: "daily" rebuilds automatically every morning; "manual" only when the user clicks Build.`;
