@@ -44,7 +44,7 @@ export function Badge({ tone = 'neutral', children, title }) {
 }
 
 export function Notice({ tone = 'warn', children }) {
-  const c = tone === 'bad' ? colors.fail : tone === 'info' ? colors.primaryHover : colors.warn;
+  const c = tone === 'bad' ? colors.fail : tone === 'good' ? colors.pass : tone === 'info' ? colors.primaryHover : colors.warn;
   return (
     <div style={{ borderLeft: `3px solid ${c}`, background: colors.surfaceElevated, padding: '10px 12px', fontSize: 12, color: colors.textSecondary, borderRadius: 4, lineHeight: 1.5 }}>
       {children}

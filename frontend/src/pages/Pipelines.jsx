@@ -354,6 +354,7 @@ function Workspace({ id, onChanged, onDeleted, onOpenGraph }) {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [applied, setApplied] = useState(null);
   const [sel, setSel] = useState('source');
   const [tab, setTab] = useState('preview');
   const [inputData, setInputData] = useState(null);
@@ -418,7 +419,15 @@ function Workspace({ id, onChanged, onDeleted, onOpenGraph }) {
         <button type="button" style={button(false)} onClick={() => onOpenGraph()}>Open graph</button>
         <button type="button" style={{ ...button(false), color: colors.fail }} disabled={Boolean(busy)} onClick={() => { if (window.confirm(`Delete "${p.name}" and the shipments it added to the graph?`)) act('del', async () => { await pipelinesApi.remove(id); onDeleted(); }); }}>Delete</button>
       </div>
-      <AskAI p={p} inputData={inputData} busy={busy} onApply={(spec, name) => act('spec', async () => { await pipelinesApi.update(id, { spec, name }); await pipelinesApi.run(id); })} />
+      <AskAI p={p} inputData={inputData} hasInput={d.inputs.length > 0} busy={busy} result={applied}
+        onApply={(spec, name, changes) => { setApplied(null); act('spec', async () => {
+          try {
+            await pipelinesApi.update(id, { spec, name });
+            const r = await pipelinesApi.run(id);
+            const st = r.stats || {}; const pr = st.stages?.price;
+            setApplied({ ok: true, text: `Applied ${changes.length} change${changes.length === 1 ? '' : 's'} and rebuilt: ${pr ? `${pr.priced} of ${pr.priced + pr.skipped} rows priced` : `${st.documents ?? st.crossings ?? 0} records`}.` });
+          } catch (e) { setApplied({ ok: false, text: `Not applied: ${e.message}` }); throw e; }
+        }); }} />
       {error && <div style={{ padding: '8px 16px' }}><Notice tone="bad">{error}</Notice></div>}
       {run?.status === 'failed' && run.error && <div style={{ padding: '8px 16px' }}><Notice tone="bad">Last build failed: {run.error}</Notice></div>}
 
@@ -706,7 +715,7 @@ function History({ runs, inputs }) {
   );
 }
 
-function AskAI({ p, inputData, busy, onApply }) {
+function AskAI({ p, inputData, hasInput, busy, onApply, result }) {
   const [text, setText] = useState('');
   const [pending, setPending] = useState(null);
   const [working, setWorking] = useState(false);
@@ -715,14 +724,15 @@ function AskAI({ p, inputData, busy, onApply }) {
     if (!text.trim()) return;
     setWorking(true); setErr(''); setPending(null);
     try {
-      const d = await pipelinesApi.draft({ description: text, columns: inputData?.columns || [], sample: inputData?.rows?.slice(0, 3) || [], current: p.spec });
+      const d = await pipelinesApi.draft({ description: text, columns: inputData?.columns || [], sample: inputData?.rows?.slice(0, 3) || [], current: p.spec, hasInput });
       const changes = [];
       const a = p.spec; const b = d.spec;
       if (JSON.stringify(a.source) !== JSON.stringify(b.source)) changes.push(`source: ${b.source.kind === 'upload' ? 'shipments file' : b.source.feed}`);
       for (const f of Object.keys(FIELD_LABELS)) if ((a.mapping?.[f] || '') !== (b.mapping?.[f] || '')) changes.push(`${FIELD_LABELS[f]}: ${a.mapping?.[f] || 'none'} -> ${b.mapping?.[f] || 'none'}`);
       for (const k of ['origin', 'mode', 'usmca']) if (String(a.defaults?.[k]) !== String(b.defaults?.[k])) changes.push(`default ${k}: ${a.defaults?.[k] || 'none'} -> ${b.defaults?.[k] || 'none'}`);
       if (a.schedule !== b.schedule) changes.push(`schedule: ${b.schedule}`);
-      setPending({ spec: b, name: d.name && d.name !== p.name && /rename|name/i.test(text) ? d.name : p.name, explanation: d.explanation, changes });
+      if (d.name && d.name !== p.name) changes.push(`name: ${d.name}`);
+      setPending({ spec: b, name: d.name || p.name, explanation: d.explanation, changes, note: d.note, needsFile: d.needsFile });
     } catch (e) { setErr(e.message); } finally { setWorking(false); }
   };
   return (
@@ -735,13 +745,16 @@ function AskAI({ p, inputData, busy, onApply }) {
         <button type="button" style={{ ...button(true), height: 30 }} disabled={working || Boolean(busy)} onClick={ask}>{working ? 'Thinking…' : 'Propose change'}</button>
       </div>
       {err && <Notice tone="bad">{err}</Notice>}
+      {result && !pending && <Notice tone={result.ok ? 'good' : 'bad'}>{result.text}</Notice>}
       {pending && (
         <div style={{ fontSize: 12, padding: 10, borderRadius: 6, border: `1px solid #a78bfa55`, background: 'rgba(167,139,250,0.08)', display: 'grid', gap: 6 }}>
           {pending.explanation && <div>{pending.explanation}</div>}
+          {pending.note && <div style={{ color: colors.textSecondary }}>{pending.note}</div>}
+          {pending.needsFile && <Notice tone="warn">This would make it a shipments-file pipeline, and it has no file yet. Upload a file first (Upload new version), then ask again.</Notice>}
           {pending.changes.length ? <ul style={{ margin: 0, paddingLeft: 18, fontFamily: fonts.mono, fontSize: 11 }}>{pending.changes.map((c) => <li key={c}>{c}</li>)}</ul>
             : <div style={{ color: colors.textSecondary }}>The AI found nothing to change for that request.</div>}
           <div style={{ display: 'flex', gap: 6 }}>
-            <button type="button" style={{ ...button(true), height: 28 }} disabled={!pending.changes.length || Boolean(busy)} onClick={() => { onApply(pending.spec, pending.name); setPending(null); setText(''); }}>Apply and rebuild</button>
+            <button type="button" style={{ ...button(true), height: 28 }} disabled={!pending.changes.length || pending.needsFile || Boolean(busy)} onClick={() => { onApply(pending.spec, pending.name, pending.changes); setPending(null); setText(''); }}>Apply and rebuild</button>
             <button type="button" style={{ ...button(false), height: 28 }} onClick={() => setPending(null)}>Discard</button>
           </div>
         </div>
